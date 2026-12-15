@@ -196,12 +196,12 @@ class YandexFolderSyncer:
         try:
             local_daily_dir = os.path.join(self.local_root, "daily")
             if os.path.isdir(local_daily_dir):
-                # какие daily уже есть на Диске
-                remote_daily = set()
+                # какие daily уже есть на Диске (имя -> размер)
+                remote_daily = {}
                 try:
                     for item in self.disk.listdir(f"{self.remote_root}/daily"):
                         if item.type == "file":
-                            remote_daily.add(item.name)
+                            remote_daily[item.name] = item.size
                 except Exception:
                     pass
 
@@ -209,8 +209,10 @@ class YandexFolderSyncer:
                 for fname in os.listdir(local_daily_dir):
                     if not fname.endswith(".xlsx"):
                         continue
-                    # сегодняшний всегда перезаливаем, остальные — только если их ещё нет
-                    if fname != today_name and fname in remote_daily:
+                    local_path = os.path.join(local_daily_dir, fname)
+                    local_size = os.path.getsize(local_path)
+                    # сегодняшний всегда перезаливаем, остальные — если нет на Диске или изменился размер
+                    if fname != today_name and fname in remote_daily and remote_daily[fname] == local_size:
                         continue
 
                     local_path = os.path.join(local_daily_dir, fname)

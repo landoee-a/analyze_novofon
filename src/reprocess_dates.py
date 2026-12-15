@@ -92,9 +92,20 @@ def reprocess(date_from_day: str, date_till_day: str):
     update_statistics_report(all_events)
     create_dashboard(all_events, calls_for_report)
 
-    logger.info("🔄 [REPROCESS] Отчёты пересобраны, запускаю синхронизацию с Яндекс.Диском...")
+    logger.info("🔄 [REPROCESS] Запускаю синхронизацию индивидуальных отчетов с Яндекс.Диском...")
     try:
         syncer = YandexFolderSyncer()
+        syncer.sync_reports()
+
+        # Повторно пересобираем daily за диапазон с прописанными публичными ссылками
+        logger.info("📅 [REPROCESS] Обновляю daily отчеты с публичными ссылками...")
+        calls_with_links = get_all_calls_from_db_func()
+        current = start_dt
+        while current < end_dt:
+            day_str = current.strftime("%Y-%m-%d")
+            update_daily_report(calls_with_links, target_date=day_str)
+            current += timedelta(days=1)
+        # Заливаем обновленные daily отчеты
         syncer.sync_reports()
     except Exception as e:
         logger.error(f"❌ [REPROCESS] Ошибка синхронизации: {e}", exc_info=True)
